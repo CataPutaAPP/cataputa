@@ -116,6 +116,10 @@ export interface MyAd {
   area: string | null;
   local_active: boolean;
   has_fixed_point: boolean;
+  fixed_lat?: number | null;
+  fixed_lng?: number | null;
+  map_lat?: number | null;
+  map_lng?: number | null;
   paused: boolean;
   published_at: string | null;
   confirmed_at: string | null;
