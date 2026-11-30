@@ -236,9 +236,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateLocation = useCallback(async (lat: number, lng: number) => {
     if (!user) return;
+    // Anunciante: o perfil guarda só a região (~1 km). A posição exata de quem está
+    // online vai para a tabela privada pelo ad_set_online, que ninguém lê direto.
+    const regiao = user.role === "prestador";
     await supabase
       .from("profiles")
-      .update({ lat, lng, last_seen_at: new Date().toISOString() })
+      .update({
+        lat: regiao ? Math.round(lat * 100) / 100 : lat,
+        lng: regiao ? Math.round(lng * 100) / 100 : lng,
+        last_seen_at: new Date().toISOString(),
+      })
       .eq("id", user.id);
   }, [user]);
 
