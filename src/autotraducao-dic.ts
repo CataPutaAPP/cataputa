@@ -750,6 +750,7 @@ Acompanhantes|Escorts|Acompañantes
 Massagistas|Massage therapists|Masajistas
 Acompanhante|Escort|Acompañante
 Massagista|Massage therapist|Masajista
+Fetiches|Fetishes|Fetiches
 Online agora|Online now|En línea ahora
 Online|Online|En línea
 Com local|Own place|Con lugar propio
