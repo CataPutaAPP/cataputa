@@ -742,6 +742,99 @@ Toque para avaliar. Leva 10 segundos.|Tap to rate. It takes 10 seconds.|Toca par
 Verificação aprovada|Verification approved|Verificación aprobada
 Sua conta está liberada.|Your account is cleared.|Tu cuenta está habilitada.
 Este anunciante já está em um atendimento. Tente outro.|This advertiser is already in a service. Try another.|Este anunciante ya está en un servicio. Prueba con otro.
+Anúncios|Listings|Anuncios
+Mapa|Map|Mapa
+Filtros|Filters|Filtros
+Todos|All|Todos
+Acompanhantes|Escorts|Acompañantes
+Massagistas|Massage therapists|Masajistas
+Acompanhante|Escort|Acompañante
+Massagista|Massage therapist|Masajista
+Fetiches|Fetishes|Fetiches
+Online agora|Online now|En línea ahora
+Online|Online|En línea
+Com local|Own place|Con lugar propio
+Verificadas|Verified|Verificadas
+Verificada|Verified|Verificada
+Atualizados na semana|Updated this week|Actualizados esta semana
+Com avaliações|With reviews|Con reseñas
+Sem troca de telefone|No phone changes|Sin cambio de teléfono
+No ar há + de 6 meses|Listed 6+ months|Publicado hace +6 meses
+Perto de você|Near you|Cerca de ti
+Região aproximada|Approximate area|Zona aproximada
+Destaques|Featured|Destacados
+Destaque|Featured|Destacado
+Anúncio patrocinado|Sponsored listing|Anuncio patrocinado
+Sem avaliações|No reviews|Sin reseñas
+Ainda sem avaliações|No reviews yet|Aún sin reseñas
+Sem atualização recente|No recent update|Sin actualización reciente
+Mesmo telefone desde o início|Same phone since the start|Mismo teléfono desde el inicio
+Ordenar por|Sort by|Ordenar por
+Mais perto|Closest|Más cerca
+Mais bem avaliadas|Top rated|Mejor valoradas
+Atualizadas há menos tempo|Recently updated|Actualizadas recientemente
+Há mais tempo no ar|Longest listed|Más tiempo publicadas
+O que procura|What you are looking for|Qué buscas
+Tipo de massagem|Massage type|Tipo de masaje
+Quem|Who|Quién
+Confiança|Trust|Confianza
+Etnia|Ethnicity|Etnia
+Cabelo|Hair|Cabello
+Corpo|Body|Cuerpo
+Limpar|Clear|Limpiar
+Limpar filtros|Clear filters|Limpiar filtros
+Só massagem|Massage only|Solo masaje
+Massagem sensual (lingam)|Sensual massage (lingam)|Masaje sensual (lingam)
+Massagem com finalização|Massage with happy ending|Masaje con final feliz
+Ver anúncio|See listing|Ver anuncio
+Ver local|See place|Ver lugar
+Abrir WhatsApp|Open WhatsApp|Abrir WhatsApp
+Ligar|Call|Llamar
+O que ela oferece|What she offers|Lo que ofrece
+Faz|Does|Hace
+Não faz|Does not|No hace
+Trocas de telefone|Phone changes|Cambios de teléfono
+Anúncio no ar|Listing live|Anuncio publicado
+Última atualização|Last update|Última actualización
+Avaliações|Reviews|Reseñas
+Identidade|Identity|Identidad
+Conferida|Checked|Verificada
+Em análise|Under review|En revisión
+Disponível|Available|Disponible
+Offline|Offline|Desconectada
+Sobre|About|Sobre
+Características|Features|Características
+Onde e quando|Where and when|Dónde y cuándo
+Valores informados por ela|Rates she lists|Tarifas que indica
+Outros canais dela|Her other channels|Sus otros canales
+Links externos. Você sai do Privora ao abrir.|External links. You leave Privora when opening.|Enlaces externos. Sales de Privora al abrir.
+Tenho um código de avaliação|I have a review code|Tengo un código de reseña
+Código recebido|Code received|Código recibido
+Sua nota|Your rating|Tu nota
+Comentário (opcional)|Comment (optional)|Comentario (opcional)
+Publicar|Publish|Publicar
+Nenhum comentário ainda.|No comments yet.|Aún no hay comentarios.
+Só avalia quem foi atendido: depois do encontro, a anunciante entrega um código de uso único.|Only clients who were served can review: after the meeting, the advertiser gives a single-use code.|Solo reseña quien fue atendido: después del encuentro, la anunciante entrega un código de un solo uso.
+O pagamento é feito direto à anunciante. O Privora não recebe nem repassa valores de atendimento.|Payment goes straight to the advertiser. Privora does not receive or pass on any service money.|El pago va directo a la anunciante. Privora no recibe ni transfiere valores del servicio.
+O Privora é um espaço de anúncios para maiores de 18 anos. Contato e combinação acontecem direto com a anunciante, fora da plataforma.|Privora is a listings space for adults 18+. Contact and arrangements happen directly with the advertiser, outside the platform.|Privora es un espacio de anuncios para mayores de 18 años. El contacto y el acuerdo son directos con la anunciante, fuera de la plataforma.
+Área aproximada, nunca o endereço exato. No mapa aparece só quem está online ou com local ativo.|Approximate area, never the exact address. The map shows only who is online or has an active place.|Zona aproximada, nunca la dirección exacta. En el mapa solo aparece quien está en línea o con lugar activo.
+Meu anúncio|My listing|Mi anuncio
+Continua tudo valendo|Everything is still valid|Todo sigue vigente
+Salvar anúncio|Save listing|Guardar anuncio
+Publicar anúncio|Publish listing|Publicar anuncio
+Gerar código para cliente atendido|Generate code for a served client|Generar código para cliente atendido
+Código de avaliação|Review code|Código de reseña
+Tenho local próprio|I have my own place|Tengo lugar propio
+Local de atendimento|Place of service|Lugar de atención
+Seus outros canais|Your other channels|Tus otros canales
+O que você anuncia|What you advertise|Qué anuncias
+O que você faz e não faz|What you do and don't do|Lo que haces y no haces
+Valores|Rates|Tarifas
+Dias e horários|Days and hours|Días y horarios
+Apresentação|Introduction|Presentación
+Nome do anúncio|Listing name|Nombre del anuncio
+Frase de destaque|Headline|Frase destacada
+Bairro ou região|Neighborhood or area|Barrio o zona
 `;
 
 /**
@@ -749,6 +842,12 @@ Este anunciante já está em um atendimento. Tente outro.|This advertiser is alr
  * $1, $2... repetem o que foi capturado.
  */
 export const MODELOS: Array<[RegExp, string, string]> = [
+  [/^(\d+) anúncios$/, "$1 listings", "$1 anuncios"],
+  [/^Ver (\d+) anúncios$/, "See $1 listings", "Ver $1 anuncios"],
+  [/^Atualizado (.+) · no ar (.+)$/, "Updated $1 · listed $2", "Actualizado $1 · publicado $2"],
+  [/^Trocou de telefone (\d+)x$/, "Changed phone $1x", "Cambió de teléfono $1x"],
+  [/^até (\d+) km$/, "up to $1 km", "hasta $1 km"],
+  [/^Nenhum anúncio em até (\d+) km\.$/, "No listings within $1 km.", "Ningún anuncio a menos de $1 km."],
   [/^versão (.+)$/, "version $1", "versión $1"],
   [/^Versão (\d+) · em vigor desde (.+)$/, "Version $1 · in force since $2", "Versión $1 · vigente desde $2"],
   [/^(\d+) avisos não lidos$/, "$1 unread notifications", "$1 avisos sin leer"],
