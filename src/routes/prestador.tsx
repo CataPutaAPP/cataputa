@@ -432,14 +432,37 @@ function PrestadorContent() {
   const requestsOrdenados = [...requests].sort((a, b) =>
     Number(prioritarios.has(b.client_id)) - Number(prioritarios.has(a.client_id)));
 
-  const mapMarkers: MapMarker[] = requests.map((r) => ({
-    id: r.id,
-    lat: r.lat,
-    lng: r.lng,
-    color: r.service_type === "massagem" ? "#22c55e" : "#eab308",
-    size: 20,
-    onClick: () => { setSelectedRequest(r); setView("details"); },
-  }));
+  // local da anunciante: L = ponto exato (só ela vê), ≈ = como o cliente vê
+  const [meuLocal, setMeuLocal] = useState<{ f: [number, number] | null; a: [number, number] | null; ativo: boolean }>({ f: null, a: null, ativo: false });
+  useEffect(() => {
+    const aplicar = (m: { fixed_lat?: number | null; fixed_lng?: number | null; map_lat?: number | null; map_lng?: number | null; local_active?: boolean } | null) => {
+      if (!m) return;
+      setMeuLocal({
+        f: m.fixed_lat != null && m.fixed_lng != null ? [m.fixed_lat, m.fixed_lng] : null,
+        a: m.map_lat != null && m.map_lng != null ? [m.map_lat, m.map_lng] : null,
+        ativo: !!m.local_active,
+      });
+    };
+    supabase.rpc("ad_mine").then(({ data }) => aplicar(data as Parameters<typeof aplicar>[0]));
+    const h = (e: Event) => aplicar((e as CustomEvent).detail);
+    window.addEventListener("privora:meu-anuncio", h);
+    return () => window.removeEventListener("privora:meu-anuncio", h);
+  }, []);
+
+  const mapMarkers: MapMarker[] = [
+    ...(flags.requests ? requests.map((r) => ({
+      id: r.id,
+      lat: r.lat,
+      lng: r.lng,
+      color: r.service_type === "massagem" ? "#22c55e" : "#eab308",
+      size: 20,
+      onClick: () => { setSelectedRequest(r); setView("details"); },
+    })) : []),
+    ...(meuLocal.f ? [{ id: "meu-local", lat: meuLocal.f[0], lng: meuLocal.f[1], color: "#D8B890", size: 26, label: "L",
+      onClick: () => toast("Seu local exato. Só você vê este ponto.") }] : []),
+    ...(meuLocal.a && meuLocal.ativo ? [{ id: "meu-local-cliente", lat: meuLocal.a[0], lng: meuLocal.a[1], color: "#B17078", size: 26, label: "≈",
+      onClick: () => toast("É aqui que o cliente vê você no mapa (área aproximada).") }] : []),
+  ];
 
   function toggleFlag(val: string) {
     setOfferFlags((arr) =>
@@ -828,7 +851,7 @@ function PrestadorContent() {
           <PhotoManager userId={user.id} onDone={fetchPhotoCount} />
 
           <div className="mb-5 mt-5">
-            <AdEditor coords={coords} />
+            <AdEditor coords={coords} onSaved={() => { fetchPhotoCount(); setView("map"); }} />
           </div>
 
           {flags.requests && (
