@@ -26,7 +26,7 @@ const PRESETS = ["30 minutos", "1 hora", "2 horas", "Pernoite"];
 
 interface Codigo { code: string; created_at: string; expires_at: string; used: boolean }
 
-export function AdEditor({ coords }: { coords: { lat: number; lng: number } | null }) {
+export function AdEditor({ coords, onSaved }: { coords: { lat: number; lng: number } | null; onSaved?: () => void }) {
   const opcoes = useServiceOptions();
   const [meu, setMeu] = useState<MyAd | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -46,12 +46,23 @@ export function AdEditor({ coords }: { coords: { lat: number; lng: number } | nu
   const [trocarRegiao, setTrocarRegiao] = useState(false);
   const [escolhendoLocal, setEscolhendoLocal] = useState(false);
   const [marcandoLocal, setMarcandoLocal] = useState(false);
+  const [nomeLocal, setNomeLocal] = useState<string | null>(null);
 
-  const carregar = useCallback(async () => {
+  /**
+   * hidratar = true só na abertura: preenche o formulário com o que está salvo.
+   * Nas outras ações (local, pausar, confirmar) atualiza só a situação, sem apagar
+   * o que ela digitou e ainda não salvou.
+   */
+  const carregar = useCallback(async (hidratar = true) => {
     const { data, error } = await supabase.rpc("ad_mine");
     if (error) { toast.error(`Não consegui abrir seu anúncio: ${error.message}`); return; }
     const m = data as MyAd;
     setMeu(m);
+    // avisa a tela do mapa para marcar o local da anunciante
+    window.dispatchEvent(new CustomEvent("privora:meu-anuncio", { detail: m }));
+    if (m.fixed_lat != null && m.fixed_lng != null) regiaoDe(m.fixed_lat, m.fixed_lng).then(setNomeLocal);
+    else setNomeLocal(null);
+    if (!hidratar) return;
     // nome do anúncio: se ainda não escolheu, começa com o login
     setNome(m.name ?? m.username ?? ""); setCat(m.category); setTipo(m.massage_type);
     setFrase(m.headline ?? ""); setArea(m.area ?? "");
@@ -104,21 +115,22 @@ export function AdEditor({ coords }: { coords: { lat: number; lng: number } | nu
     setSalvando(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Anúncio salvo e no ar.");
-    carregar();
+    await carregar(false);
+    onSaved?.();
   }
 
   async function confirmar() {
     const { error } = await supabase.rpc("ad_confirm");
     if (error) { toast.error(error.message); return; }
     toast.success("Pronto. Seu anúncio aparece como atualizado hoje.");
-    carregar();
+    carregar(false);
   }
 
   async function pausar(v: boolean) {
     const { error } = await supabase.rpc("ad_set_paused", { p_paused: v });
     if (error) { toast.error(error.message); return; }
     toast.success(v ? "Anúncio pausado. Ele sai da busca e do mapa." : "Anúncio de volta ao ar.");
-    carregar();
+    carregar(false);
   }
 
   async function localAtivo(v: boolean) {
@@ -127,7 +139,7 @@ export function AdEditor({ coords }: { coords: { lat: number; lng: number } | nu
     const { error } = await supabase.rpc("ad_set_local", { p_active: v });
     if (error) { toast.error(error.message); return; }
     toast.success(v ? "Local ativo: você aparece no mapa (área aproximada)." : "Local desativado. Você sai do mapa quando estiver offline.");
-    carregar();
+    carregar(false);
   }
 
   async function gravarLocal(lat: number, lng: number, rotulo?: string) {
@@ -138,14 +150,22 @@ export function AdEditor({ coords }: { coords: { lat: number; lng: number } | nu
     setEscolhendoLocal(false);
     if (!area) { const r = rotulo ?? (await regiaoDe(lat, lng)); if (r) setArea(r); }
     toast.success("Local ativo. No mapa aparece só a área aproximada, nunca o endereço.");
-    carregar();
+    carregar(false);
   }
 
   async function localOndeEstou() {
-    try { const c = await posicaoAtual(true); await gravarLocal(c.lat, c.lng); }
-    catch (e) {
-      if (coords) await gravarLocal(coords.lat, coords.lng);
-      else toast.error(e instanceof Error ? e.message : "Não consegui pegar sua localização.");
+    setMarcandoLocal(true);
+    try {
+      // o mapa já tem a posição ao vivo do aparelho: usa na hora.
+      // Só pergunta ao aparelho se o mapa ainda não tiver posição (máx. 8 s).
+      const c = coords ?? await Promise.race([
+        posicaoAtual(false),
+        new Promise<never>((_, falha) => setTimeout(() => falha(new Error("demorou")), 8000)),
+      ]);
+      await gravarLocal(c.lat, c.lng);
+    } catch {
+      setMarcandoLocal(false);
+      toast.error("Não consegui pegar sua localização. Libere a Localização no ícone ao lado do endereço do site, ou digite o endereço do local.");
     }
   }
 
@@ -360,6 +380,18 @@ export function AdEditor({ coords }: { coords: { lat: number; lng: number } | nu
           </div>
           <Switch checked={meu.local_active || escolhendoLocal} onCheckedChange={(v) => (escolhendoLocal && !v ? setEscolhendoLocal(false) : localAtivo(v))} aria-label="Local próprio ativo" />
         </div>
+        {meu.has_fixed_point && (
+          <div className="flex items-start gap-2 rounded-xl border border-green-500/30 bg-green-500/5 p-3">
+            <Check className="mt-0.5 size-4 shrink-0 text-green-400" aria-hidden="true" />
+            <div className="text-xs leading-relaxed">
+              <p className="font-semibold text-green-400">Local gravado{nomeLocal ? `: ${nomeLocal}` : ""}</p>
+              <p className="text-muted-foreground">
+                No seu mapa aparecem dois pontos: <b>L</b> é o local exato (só você vê) e <b>≈</b> é onde o cliente vê você.
+                {!meu.local_active && " O local está desativado: ligue a chave para aparecer no mapa."}
+              </p>
+            </div>
+          </div>
+        )}
         {(escolhendoLocal || meu.has_fixed_point) && (
           <div className="space-y-2">
             <p className="text-xs font-semibold">{meu.has_fixed_point && !escolhendoLocal ? "Mudou de local?" : "Onde fica seu local?"}</p>
