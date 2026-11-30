@@ -751,6 +751,39 @@ Massagistas|Massage therapists|Masajistas
 Acompanhante|Escort|Acompañante
 Massagista|Massage therapist|Masajista
 Fetiches|Fetishes|Fetiches
+Atende agora|Available now|Atiende ahora
+Fora do horário|Outside hours|Fuera de horario
+Região do anúncio|Listing area|Zona del anuncio
+Onde estou agora|Where I am now|Donde estoy ahora
+Escolher outra|Choose another|Elegir otra
+Ainda sem região|No area yet|Aún sin zona
+Buscando sua região…|Finding your area…|Buscando tu zona…
+Digite o bairro ou a cidade|Type the neighborhood or city|Escribe el barrio o la ciudad
+Digite a cidade ou o bairro|Type the city or neighborhood|Escribe la ciudad o el barrio
+Ou digite o endereço do local|Or type the address of the place|O escribe la dirección del lugar
+Estou no local agora|I'm at the place now|Estoy en el lugar ahora
+Onde fica seu local?|Where is your place?|¿Dónde está tu lugar?
+Mudou de local?|Moved to another place?|¿Cambiaste de lugar?
+Informar dias e horários|Show days and hours|Indicar días y horarios
+Começa|Starts|Empieza
+Termina|Ends|Termina
+Comercial|Business hours|Comercial
+Tarde e noite|Afternoon and night|Tarde y noche
+Madrugada|Late night|Madrugada
+24 horas|24 hours|24 horas
+Todos os dias|Every day|Todos los días
+Quando estiver offline|When you are offline|Cuando estés desconectada
+Manter meu anúncio na busca|Keep my listing in search|Mantener mi anuncio en la búsqueda
+Termina no dia seguinte (vira a noite).|Ends the next day (overnight).|Termina al día siguiente (toda la noche).
+· trocar|· change|· cambiar
+Nada encontrado. Tente outro nome.|Nothing found. Try another name.|No se encontró nada. Prueba otro nombre.
+Dom|Sun|Dom
+Seg|Mon|Lun
+Ter|Tue|Mar
+Qua|Wed|Mié
+Qui|Thu|Jue
+Sex|Fri|Vie
+Sáb|Sat|Sáb
 Online agora|Online now|En línea ahora
 Online|Online|En línea
 Com local|Own place|Con lugar propio
@@ -847,6 +880,10 @@ export const MODELOS: Array<[RegExp, string, string]> = [
   [/^Atualizado (.+) · no ar (.+)$/, "Updated $1 · listed $2", "Actualizado $1 · publicado $2"],
   [/^Trocou de telefone (\d+)x$/, "Changed phone $1x", "Cambió de teléfono $1x"],
   [/^até (\d+) km$/, "up to $1 km", "hasta $1 km"],
+  [/^Anúncios em (.+)$/, "Listings in $1", "Anuncios en $1"],
+  [/^Acompanhantes em (.+)$/, "Escorts in $1", "Acompañantes en $1"],
+  [/^Massagistas em (.+)$/, "Massage therapists in $1", "Masajistas en $1"],
+  [/^Anúncios perto de você$/, "Listings near you", "Anuncios cerca de ti"],
   [/^Nenhum anúncio em até (\d+) km\.$/, "No listings within $1 km.", "Ningún anuncio a menos de $1 km."],
   [/^versão (.+)$/, "version $1", "versión $1"],
   [/^Versão (\d+) · em vigor desde (.+)$/, "Version $1 · in force since $2", "Versión $1 · vigente desde $2"],

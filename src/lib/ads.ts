@@ -26,9 +26,11 @@ export const rotuloCategoria = (c: string | null | undefined) =>
 export const rotuloMassagem = (t: string | null | undefined) =>
   TIPOS_MASSAGEM.find((x) => x.value === t)?.label ?? null;
 
-/** O que aparece no card: "Acompanhante" ou o tipo exato de massagem. */
+const CURTOS: Record<MassageType, string> = { so_massagem: "Só massagem", sensual: "Massagem sensual", finalizacao: "Com finalização" };
+
+/** O que aparece no card: "Acompanhante" ou o tipo de massagem (versão curta). */
 export const rotuloOferta = (c: string | null | undefined, t: string | null | undefined) =>
-  c === "massagista" ? (rotuloMassagem(t) ?? "Massagista") : rotuloCategoria(c);
+  c === "massagista" ? (t && t in CURTOS ? CURTOS[t as MassageType] : "Massagista") : rotuloCategoria(c);
 
 export interface AdCardData {
   id: string;
@@ -58,7 +60,11 @@ export interface AdCardData {
   hair: string | null;
   body_type: string | null;
   height_cm: number | null;
+  schedule: Agenda | null;
 }
+
+/** Dias (0 = domingo) e horário. Fim menor que o início = vira a noite. */
+export interface Agenda { days: number[]; start: string; end: string }
 
 export interface AdPrice { label: string; value: number }
 export interface AdLinks { instagram?: string; privacy?: string; site?: string }
@@ -77,6 +83,7 @@ export interface AdDetail {
   does_not: string[];
   prices: AdPrice[];
   hours: string | null;
+  schedule: Agenda | null;
   links: AdLinks;
   verified: boolean;
   online: boolean;
@@ -95,6 +102,9 @@ export interface AdDetail {
 
 export interface MyAd {
   name: string | null;
+  username: string | null;
+  schedule: Agenda | null;
+  show_offline: boolean;
   category: AdCategory | null;
   massage_type: MassageType | null;
   headline: string | null;
@@ -186,3 +196,41 @@ export function registrarContato(providerId: string, canal: "whatsapp" | "ligar"
 
 export const brlCurto = (v: number) =>
   Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+
+/* ─── Agenda ────────────────────────────────────────────────────────── */
+
+export const DIAS_CURTOS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+const hora = (h: string) => (h.endsWith(":00") ? `${Number(h.slice(0, 2))}h` : h.replace(":", "h"));
+
+/** "Seg a Sáb · 20h às 4h" */
+export function textoAgenda(a: Agenda | null | undefined): string | null {
+  if (!a || !a.days?.length) return null;
+  const d = [...a.days].sort((x, y) => x - y);
+  let dias: string;
+  if (d.length === 7) dias = "Todos os dias";
+  else {
+    // sequência contínua vira "Seg a Sex"
+    const seguida = d.every((v, i) => i === 0 || v === (d[i - 1] ?? 0) + 1);
+    dias = seguida && d.length >= 3
+      ? `${DIAS_CURTOS[d[0] ?? 0]} a ${DIAS_CURTOS[d[d.length - 1] ?? 0]}`
+      : d.map((x) => DIAS_CURTOS[x]).join(", ");
+  }
+  const horas = a.start === a.end ? "24 horas" : `${hora(a.start)} às ${hora(a.end)}`;
+  return `${dias} · ${horas}`;
+}
+
+/** Está dentro do horário agora (horário de Brasília)? */
+export function atendeAgora(a: Agenda | null | undefined, agora = new Date()): boolean {
+  if (!a || !a.days?.length) return false;
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(agora);
+  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(partes.find((p) => p.type === "weekday")?.value ?? "");
+  const hm = `${partes.find((p) => p.type === "hour")?.value ?? "00"}:${partes.find((p) => p.type === "minute")?.value ?? "00"}`;
+  if (a.start === a.end) return a.days.includes(wd);                 // 24 horas
+  if (a.start < a.end) return a.days.includes(wd) && hm >= a.start && hm < a.end;
+  // vira a noite: começou hoje ou começou ontem
+  const ontem = (wd + 6) % 7;
+  return (a.days.includes(wd) && hm >= a.start) || (a.days.includes(ontem) && hm < a.end);
+}
