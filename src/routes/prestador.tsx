@@ -34,6 +34,7 @@ import { CheckoutSheet, type CheckoutItem } from "@/components/CheckoutSheet";
 import { ProviderStats } from "@/components/ProviderStats";
 import { ProviderVideoManager } from "@/components/ProviderVideo";
 import { ProviderAboutEditor } from "@/components/ProviderAbout";
+import { AdEditor } from "@/components/AdEditor";
 import { HistorySheet } from "@/components/HistorySheet";
 import { useMyPlan } from "@/lib/plans";
 import { useFlags } from "@/lib/flags";
@@ -116,6 +117,9 @@ function PrestadorContent() {
   const flags = useFlags();
 
   const [coords, setCoords] = useState<MapCoords | null>(null);
+  // posição ao vivo para o sinal de "online" (vai para a tabela privada; o mapa só mostra a área aproximada)
+  const coordsRef = useRef<MapCoords | null>(null);
+  useEffect(() => { coordsRef.current = coords; }, [coords]);
   const [view, setView] = useState<"map" | "offer" | "details" | "match" | "perfil">("map");
   const [radius, setRadius] = useState(10);
   const [available, setAvailable] = useState(true);
@@ -142,6 +146,8 @@ function PrestadorContent() {
   // Alternar o botao: grava e confirma com o banco.
   const alternarDisponibilidade = useCallback(async (novo: boolean) => {
     setAvailable(novo);
+    const c = coordsRef.current;
+    supabase.rpc("ad_set_online", { p_online: novo, p_lat: c?.lat ?? null, p_lng: c?.lng ?? null }).then(() => undefined, () => undefined);
     const { error } = await supabase.rpc("set_availability", { p_available: novo });
     if (error) {
       console.error("set_availability", error);
@@ -150,15 +156,19 @@ function PrestadorContent() {
       return;
     }
     toast.success(novo
-      ? "Você está online e aparece no radar dos clientes por perto."
-      : "Você está offline. Suas ofertas continuam publicadas.");
+      ? "Você está online e aparece no mapa dos clientes (área aproximada)."
+      : "Você está offline. Seu anúncio continua na busca.");
   }, []);
 
   // Sinal de vida: 60s enquanto online. Tambem bate ao voltar para a aba,
   // porque o navegador congela timers em aba de fundo.
   useEffect(() => {
     if (!user || !available) return;
-    const bater = () => { supabase.rpc("set_availability", { p_available: true }); };
+    const bater = () => {
+      supabase.rpc("set_availability", { p_available: true });
+      const c = coordsRef.current;
+      supabase.rpc("ad_set_online", { p_online: true, p_lat: c?.lat ?? null, p_lng: c?.lng ?? null }).then(() => undefined, () => undefined);
+    };
     bater();
     const beat = setInterval(bater, 60000);
     const aoVoltar = () => { if (document.visibilityState === "visible") bater(); };
@@ -566,7 +576,7 @@ function PrestadorContent() {
         {/* Meu perfil */}
         <button onClick={() => setView("perfil")}
           className={`relative flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 text-xs font-medium backdrop-blur-md ${needsPhotos ? "border-yellow-500/60 text-yellow-400" : "border-border"}`}>
-          <UserCircle className="size-4" /> Perfil
+          <UserCircle className="size-4" /> Meu anúncio
           {needsPhotos && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-yellow-500" />}
         </button>
 
@@ -615,7 +625,7 @@ function PrestadorContent() {
       )}
 
       {/* ── Floating cards: proposals OU requests (sem sobreposição) ── */}
-      {view === "map" && !activeService && !selectedRequest && (
+      {view === "map" && flags.requests && !activeService && !selectedRequest && (
         <div className="fixed app-dock z-20 max-h-48 space-y-2 overflow-y-auto">
           {/* Propostas pendentes/aceitas primeiro */}
           {myProposals.map((p) => {
@@ -803,15 +813,19 @@ function PrestadorContent() {
         <div className="fixed app-sheet z-40 overflow-y-auto rounded-t-3xl border-t border-border bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl lg:rounded-none lg:border-r lg:border-t-0">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold">Meu perfil</h2>
-              <p className="text-xs text-muted-foreground">Estas fotos aparecem em todas as suas propostas e ofertas. Troque quando quiser.</p>
+              <h2 className="text-lg font-semibold">Meu anúncio</h2>
+              <p className="text-xs text-muted-foreground">Tudo o que o cliente vê antes de te chamar no WhatsApp.</p>
             </div>
             <Button variant="ghost" size="icon" onClick={() => { fetchPhotoCount(); setView("map"); }}><X className="size-5" /></Button>
           </div>
           <div className={`mb-4 rounded-xl border p-3 text-xs ${needsPhotos ? "border-yellow-500/40 bg-yellow-500/5 text-yellow-300" : "border-green-500/30 bg-green-500/5 text-green-400"}`}>
             {needsPhotos
               ? `Mínimo obrigatório: ${MIN_PHOTOS} fotos (você tem ${photoCount}).`
-              : "Perfil completo — você já pode propor e ofertar."}
+              : "Fotos ok. Preencha o anúncio abaixo e publique."}
+          </div>
+
+          <div className="mb-5">
+            <AdEditor coords={coords} />
           </div>
           <Button variant="secondary" className="mb-4 w-full" onClick={() => setShowHistory(true)}>
             Histórico de atendimentos
@@ -821,7 +835,7 @@ function PrestadorContent() {
             <ProviderStats />
           </div>
 
-          {minhasOfertas.length > 0 && (
+          {flags.requests && minhasOfertas.length > 0 && (
             <div className="mb-5 rounded-2xl border border-border bg-card p-4">
               <p className="mb-2 font-semibold">Minhas ofertas publicadas</p>
               <div className="space-y-2">
@@ -888,9 +902,15 @@ function PrestadorContent() {
 
       {/* ── FAB ─────────────────────────────────────────────────── */}
       {view === "map" && !selectedRequest && (
-        <Button size="lg" onClick={() => setView("offer")} className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 h-14 -translate-x-1/2 rounded-full px-7 text-base shadow-glow">
-          <Plus className="mr-1 size-5" /> Ofertar Serviço
-        </Button>
+        flags.requests ? (
+          <Button size="lg" onClick={() => setView("offer")} className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 h-14 -translate-x-1/2 rounded-full px-7 text-base shadow-glow">
+            <Plus className="mr-1 size-5" /> Ofertar Serviço
+          </Button>
+        ) : (
+          <Button size="lg" onClick={() => setView("perfil")} className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 h-14 -translate-x-1/2 rounded-full px-7 text-base shadow-glow">
+            <UserCircle className="mr-1 size-5" /> Meu anúncio
+          </Button>
+        )
       )}
 
       {/* ── Offer bottom sheet ─────────────────────────────────── */}
