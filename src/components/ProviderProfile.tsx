@@ -311,7 +311,7 @@ export function PhotoManager({ userId, onDone }: PhotoUploadProps) {
           <Camera className="size-10 text-muted-foreground/40" />
           <div>
             <p className="text-sm font-medium">Adicione suas fotos</p>
-            <p className="mt-1 text-xs text-muted-foreground">Mínimo de 3 fotos de corpo inteiro para aparecer nas propostas</p>
+            <p className="mt-1 text-xs text-muted-foreground">Mínimo de 3 fotos de corpo inteiro para publicar o anúncio</p>
           </div>
         </button>
       ) : (

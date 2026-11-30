@@ -23,6 +23,8 @@ interface LeafletMapProps {
   onCoordsChange?: (coords: MapCoords) => void;
   markers?: MapMarker[];
   radiusKm?: number;
+  /** Centro da busca (ex.: cidade digitada). Sem ele, centraliza no aparelho. */
+  center?: MapCoords | null;
   children?: ReactNode;
 }
 
@@ -106,10 +108,11 @@ function loadLeafletJS(): Promise<any> {
 
 /* ─── Component ─────────────────────────────────────────────────────── */
 
-export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, children }: LeafletMapProps) {
+export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, center = null, children }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
+  const userIconRef = useRef<any>(null);
   const circleRef = useRef<any>(null);
   const markerLayerRef = useRef<any[]>([]);
   const Lref = useRef<any>(null);
@@ -121,6 +124,8 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
 
   const coordsRef = useRef(coords);
   coordsRef.current = coords;
+  // ponto de referência do mapa: centro escolhido > posição do aparelho
+  const base = center ?? coords;
 
   /* ── Geolocation ──────────────────────────────────────── */
   useEffect(() => {
@@ -138,7 +143,6 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
       },
       () => {
         setGeoError("Permita o acesso à localização para ver o mapa.");
-        setLoading(false);
       },
       { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 },
     );
@@ -147,7 +151,7 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
 
   /* ── Init map ─────────────────────────────────────────── */
   useEffect(() => {
-    if (!coords || !containerRef.current || mapRef.current) return;
+    if (!base || !containerRef.current || mapRef.current) return;
     let cancelled = false;
 
     ensureLeafletCSS();
@@ -167,7 +171,7 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
         });
 
         const map = L.map(containerRef.current, {
-          center: [coords.lat, coords.lng],
+          center: [base.lat, base.lng],
           zoom: 14,
           zoomControl: false,
           attributionControl: false,
@@ -189,7 +193,8 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
           iconSize: [22, 22],
           iconAnchor: [11, 11],
         });
-        userMarkerRef.current = L.marker([coords.lat, coords.lng], { icon, zIndexOffset: 1000 }).addTo(map);
+        if (coords) userMarkerRef.current = L.marker([coords.lat, coords.lng], { icon, zIndexOffset: 1000 }).addTo(map);
+        userIconRef.current = icon;
 
         mapRef.current = map;
         setLoading(false);
@@ -202,24 +207,33 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
       });
 
     return () => { cancelled = true; };
-  }, [coords]);
+  }, [base?.lat, base?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Update user position ────────────────────────────── */
   useEffect(() => {
-    if (!coords || !mapRef.current || !userMarkerRef.current) return;
-    userMarkerRef.current.setLatLng([coords.lat, coords.lng]);
+    if (!coords || !mapRef.current) return;
+    if (!userMarkerRef.current && Lref.current && userIconRef.current) {
+      userMarkerRef.current = Lref.current.marker([coords.lat, coords.lng], { icon: userIconRef.current, zIndexOffset: 1000 }).addTo(mapRef.current);
+      return;
+    }
+    userMarkerRef.current?.setLatLng([coords.lat, coords.lng]);
   }, [coords]);
+
+  /* ── Centro escolhido mudou: leva o mapa até lá ──────── */
+  useEffect(() => {
+    if (center && mapRef.current) mapRef.current.setView([center.lat, center.lng], 13, { animate: true });
+  }, [center?.lat, center?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Radius circle ───────────────────────────────────── */
   useEffect(() => {
     const L = Lref.current;
     const map = mapRef.current;
-    if (!L || !map || !coords) return;
+    if (!L || !map || !base) return;
 
     if (circleRef.current) { circleRef.current.remove(); circleRef.current = null; }
 
     if (radiusKm > 0) {
-      circleRef.current = L.circle([coords.lat, coords.lng], {
+      circleRef.current = L.circle([base.lat, base.lng], {
         radius: radiusKm * 1000,
         color: "#7c3aed",
         fillColor: "#7c3aed",
@@ -228,7 +242,7 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
         dashArray: "6 4",
       }).addTo(map);
     }
-  }, [coords, radiusKm]);
+  }, [base?.lat, base?.lng, radiusKm, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Custom markers ──────────────────────────────────── */
   useEffect(() => {
@@ -252,7 +266,7 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
       if (m.onClick) mk.on("click", m.onClick);
       markerLayerRef.current.push(mk);
     });
-  }, [markers]);
+  }, [markers, loading]);   // loading: desenha os pontos assim que o mapa termina de carregar
 
   /* ── Center on user (via event) ──────────────────────── */
   const centerOnUser = useCallback(() => {
@@ -276,14 +290,14 @@ export function LeafletMap({ onCoordsChange, markers = [], radiusKm = 0, childre
         style={{ position: "absolute", inset: 0, zIndex: 0, background: "#0a0a12" }}
       />
 
-      {loading && (
+      {loading && !(geoError && !center) && (
         <div style={{ position: "absolute", inset: 0, zIndex: 5, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12, background: "#0a0a12" }}>
           <Loader2 className="size-8 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">Carregando mapa…</p>
         </div>
       )}
 
-      {geoError && (
+      {geoError && !center && (
         <div className="absolute inset-x-4 top-4 z-40 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive backdrop-blur-md">
           <MapPin className="mb-1 inline size-4" /> {geoError}
         </div>

@@ -106,7 +106,7 @@ export function PreferencesButton() {
               <section className="mt-3 rounded-2xl border border-border p-4">
                 <p className="flex items-center gap-2 font-semibold"><Bell className="size-4" /> Avisos no celular</p>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Receba chamados novos, propostas e respostas mesmo com o app fechado.
+                  Receba avisos importantes mesmo com o app fechado.
                   No modo discreto o aviso aparece como "Agenda".
                 </p>
                 {!push.suportado ? (
