@@ -14,7 +14,7 @@ import { useServiceOptions } from "@/lib/options";
 import { supabase } from "@/lib/supabase";
 import {
   type AdDetail, TIPOS_MASSAGEM, atualizadoTexto, brlCurto, linkWhatsApp, mesAno,
-  registrarContato, rotuloCategoria, tempoNoAr, trocasTexto, anuncioParado,
+  registrarContato, rotuloCategoria, tempoNoAr, trocasTexto, anuncioParado, atendeAgora, textoAgenda,
 } from "@/lib/ads";
 
 interface Review { stars: number; comment: string | null; created_at: string }
@@ -202,7 +202,8 @@ export function AdView({ adId, distanciaKm, onClose }: { adId: string; distancia
             <Dado titulo="Última atualização" valor={atualizadoTexto(ad.confirmed_at ?? ad.published_at)} nota="ela confirmou fotos, texto e valores" alerta={parado} />
             <Dado titulo="Avaliações" valor={`${ad.rating_count} ${ad.rating_count === 1 ? "avaliação" : "avaliações"}`} nota="só de quem foi atendido" />
             <Dado titulo="Identidade" valor={ad.verified ? "Conferida" : "Em análise"} nota={ad.verified ? "documento e rosto conferidos" : "ainda não concluída"} alerta={!ad.verified} />
-            <Dado titulo="Disponível" valor={ad.online ? "Online agora" : ad.local_active ? "Com local" : "Offline"} nota={ad.local_active ? "tem local próprio" : "atende onde combinar"} />
+            <Dado titulo="Disponível" valor={ad.online ? "Online agora" : atendeAgora(ad.schedule) ? "Atende agora" : "Fora do horário"}
+              nota={textoAgenda(ad.schedule) ?? (ad.local_active ? "tem local próprio" : "atende onde combinar")} />
           </div>
         </div>
 
@@ -228,7 +229,12 @@ export function AdView({ adId, distanciaKm, onClose }: { adId: string; distancia
               ? "Tem local próprio. O mapa mostra só a área aproximada; o endereço ela combina direto com você."
               : "Não informou local próprio. Combine o lugar direto com ela."}
           </p>
-          {ad.hours && <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Clock className="size-3.5" aria-hidden="true" />{ad.hours}</p>}
+          {(textoAgenda(ad.schedule) ?? ad.hours) && (
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock className="size-3.5" aria-hidden="true" />{textoAgenda(ad.schedule) ?? ad.hours}
+              {atendeAgora(ad.schedule) && <span className="ml-1 rounded-md bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">Atende agora</span>}
+            </p>
+          )}
         </Secao>
 
         {ad.prices.length > 0 && (

@@ -1,6 +1,6 @@
 import { BadgeCheck, Camera, Star } from "lucide-react";
 import { SecureImg } from "@/lib/media";
-import { type AdCardData, anuncioParado, atualizadoTexto, rotuloOferta, tempoNoAr } from "@/lib/ads";
+import { type AdCardData, anuncioParado, atendeAgora, atualizadoTexto, rotuloOferta, tempoNoAr } from "@/lib/ads";
 
 /**
  * Card da grade. Tudo o que pesa na decisão fica visível sem abrir o anúncio:
@@ -28,6 +28,8 @@ export function AdCard({ ad, destaque = false, onOpen }: { ad: AdCardData; desta
             <span className="flex items-center gap-1 rounded-lg bg-background/85 px-2 py-0.5 text-[11px] font-bold text-green-400 backdrop-blur-sm">
               <span className="size-1.5 rounded-full bg-green-400" />Online
             </span>
+          ) : atendeAgora(ad.schedule) ? (
+            <span className="rounded-lg bg-background/85 px-2 py-0.5 text-[11px] font-bold text-primary backdrop-blur-sm">Atende agora</span>
           ) : <span />}
           {ad.verified && (
             <span role="img" aria-label="Perfil verificado" className="flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -35,14 +37,14 @@ export function AdCard({ ad, destaque = false, onOpen }: { ad: AdCardData; desta
             </span>
           )}
         </div>
-        <span className="absolute bottom-2 left-2 rounded-lg bg-background/85 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
-          {rotuloOferta(ad.category, ad.massage_type)}
-        </span>
-        {ad.photo_count > 1 && (
-          <span className="absolute bottom-2 right-2 rounded-lg bg-background/85 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
-            {ad.photo_count} fotos
+        <div className="absolute inset-x-2 bottom-2 flex flex-wrap items-end gap-1">
+          <span className="rounded-lg bg-background/85 px-2 py-0.5 text-[11px] font-semibold backdrop-blur-sm">
+            {rotuloOferta(ad.category, ad.massage_type)}
           </span>
-        )}
+          {ad.local_active && (
+            <span className="rounded-lg bg-background/85 px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm">Com local</span>
+          )}
+        </div>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
@@ -52,24 +54,22 @@ export function AdCard({ ad, destaque = false, onOpen }: { ad: AdCardData; desta
         <p className="truncate text-xs text-muted-foreground">
           {ad.area ? `${ad.area} · ` : ""}≈ {ad.distance_km.toLocaleString("pt-BR")} km
         </p>
-        <div className="flex items-center justify-between gap-1 text-xs">
-          {ad.rating_count > 0 ? (
-            <span className="flex items-center gap-1 font-bold text-primary">
-              <Star className="size-3 fill-current" aria-hidden="true" />
-              {ad.rating_avg.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-              <span className="font-medium text-muted-foreground">· {ad.rating_count} aval.</span>
-            </span>
-          ) : (
-            <span className="text-muted-foreground">Sem avaliações</span>
-          )}
-          {ad.local_active && <span className="shrink-0 text-muted-foreground">Com local</span>}
-        </div>
-        <div className="mt-auto border-t border-border pt-1.5 text-[11px] leading-snug text-muted-foreground">
-          <p className={parado ? "font-semibold text-yellow-500" : ""}>
-            {parado ? "Sem atualização recente" : `Atualizado ${atualizadoTexto(ad.confirmed_at ?? ad.published_at)}`} · no ar {tempoNoAr(ad.published_at)}
+        {ad.rating_count > 0 ? (
+          <p className="flex items-center gap-1 whitespace-nowrap text-xs font-bold text-primary">
+            <Star className="size-3 shrink-0 fill-current" aria-hidden="true" />
+            {ad.rating_avg.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            <span className="truncate font-medium text-muted-foreground">({ad.rating_count} {ad.rating_count === 1 ? "avaliação" : "avaliações"})</span>
           </p>
-          <p className={ad.phone_changes > 0 ? "font-semibold text-yellow-500" : ""}>
-            {ad.phone_changes === 0 ? "Mesmo telefone desde o início" : `Trocou de telefone ${ad.phone_changes}x`}
+        ) : (
+          <p className="text-xs text-muted-foreground">Sem avaliações</p>
+        )}
+        <div className="mt-auto space-y-0.5 border-t border-border pt-1.5 text-[11px] leading-tight text-muted-foreground">
+          <p className={`truncate ${parado ? "font-semibold text-yellow-500" : ""}`}>
+            {parado ? "Sem atualização recente" : `Atualizado ${atualizadoTexto(ad.confirmed_at ?? ad.published_at)}`}
+          </p>
+          <p className="truncate">No ar {tempoNoAr(ad.published_at)}</p>
+          <p className={`truncate ${ad.phone_changes > 0 ? "font-semibold text-yellow-500" : ""}`}>
+            {ad.phone_changes === 0 ? "Mesmo telefone" : `Trocou de telefone ${ad.phone_changes}x`}
           </p>
         </div>
       </div>
