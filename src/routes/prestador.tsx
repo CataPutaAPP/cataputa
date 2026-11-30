@@ -68,7 +68,7 @@ export const Route = createFileRoute("/prestador")({
       { title: "Painel do prestador — Privora" },
       {
         name: "description",
-        content: "Receba demandas, envie propostas e oferte seus serviços.",
+        content: "Publique seu anúncio e receba contatos direto no WhatsApp.",
       },
     ],
   }),
@@ -280,7 +280,7 @@ function PrestadorContent() {
   const needsPhotos = photoCount !== null && photoCount < MIN_PHOTOS;
   function requirePhotos(): boolean {
     if (!needsPhotos) return true;
-    toast.error(`Complete seu perfil: mínimo de ${MIN_PHOTOS} fotos para enviar propostas e ofertas.`);
+    toast.error(`Complete seu perfil: mínimo de ${MIN_PHOTOS} fotos para publicar o anúncio.`);
     setView("perfil");
     return false;
   }
@@ -804,7 +804,7 @@ function PrestadorContent() {
         <button onClick={() => setView("perfil")}
           className="fixed inset-x-4 top-[calc(var(--header-h)+4rem)] lg:right-auto lg:w-[26rem] z-20 rounded-xl border border-yellow-500/40 bg-card/95 p-3 text-left text-xs backdrop-blur">
           <span className="font-semibold text-yellow-400">Perfil incompleto:</span>{" "}
-          {`adicione pelo menos ${MIN_PHOTOS} fotos (${photoCount}/${MIN_PHOTOS}) para enviar propostas e ofertas. Toque aqui →`}
+          {`adicione pelo menos ${MIN_PHOTOS} fotos (${photoCount}/${MIN_PHOTOS}) para publicar seu anúncio. Toque aqui →`}
         </button>
       )}
 
@@ -824,16 +824,23 @@ function PrestadorContent() {
               : "Fotos ok. Preencha o anúncio abaixo e publique."}
           </div>
 
-          <div className="mb-5">
+          {/* 1º fotos (obrigatórias), 2º o anúncio com o botão Publicar, 3º Sobre mim e vídeo */}
+          <PhotoManager userId={user.id} onDone={fetchPhotoCount} />
+
+          <div className="mb-5 mt-5">
             <AdEditor coords={coords} />
           </div>
-          <Button variant="secondary" className="mb-4 w-full" onClick={() => setShowHistory(true)}>
-            Histórico de atendimentos
-          </Button>
 
-          <div className="mb-5">
-            <ProviderStats />
-          </div>
+          {flags.requests && (
+            <>
+              <Button variant="secondary" className="mb-4 w-full" onClick={() => setShowHistory(true)}>
+                Histórico de atendimentos
+              </Button>
+              <div className="mb-5">
+                <ProviderStats />
+              </div>
+            </>
+          )}
 
           {flags.requests && minhasOfertas.length > 0 && (
             <div className="mb-5 rounded-2xl border border-border bg-card p-4">
@@ -863,8 +870,6 @@ function PrestadorContent() {
             </div>
           )}
 
-          <PhotoManager userId={user.id} onDone={fetchPhotoCount} />
-
           <div className="mt-5">
             <ProviderAboutEditor userId={user.id} />
           </div>
@@ -876,7 +881,7 @@ function PrestadorContent() {
           {boostProduct && (
             <div className="mt-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
               <p className="font-semibold">⚡ {boostProduct.name}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Seu perfil aparece em destaque nas propostas por {boostProduct.duration_hours}h.</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Seu anúncio aparece em destaque no topo da busca por {boostProduct.duration_hours}h.</p>
               {boostActive && (
                 <p className="mt-2 text-xs font-medium text-green-400">
                   Ativo até {new Date(myPlan!.boost_until!).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
