@@ -137,8 +137,6 @@ function Cadastro() {
     const { error } = await signUp({
       ...form,
       role,
-      gender: form.gender || undefined,
-      date_of_birth: form.date_of_birth || undefined,
     });
     setSubmitting(false);
     if (error) {

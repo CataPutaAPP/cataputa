@@ -1275,7 +1275,7 @@ function ProntoParaLancar({ settings }: { settings: Setting[] }) {
           const v = vagas[r];
           return (
             <div key={r} className="rounded-xl border border-border bg-card p-2 text-center">
-              <p className="text-[10px] text-muted-foreground">Cadastro de {roleLabel[r].toLowerCase()}</p>
+              <p className="text-[10px] text-muted-foreground">Cadastro de {roleLabel[r]?.toLowerCase() ?? r}</p>
               <p className="text-sm font-semibold">
                 {v === undefined ? "…" : v === null ? "—" : !v.aberto ? "Fechado" : v.restantes == null ? "Aberto" : `${v.restantes} vaga(s)`}
               </p>
@@ -1394,7 +1394,7 @@ function Avisos() {
   const [busy, setBusy] = useState(false);
   async function enviar() {
     if (!titulo.trim() || !texto.trim()) return toast.error("Preencha título e mensagem.");
-    const nome = publico === "todos" ? "todos os usuários" : `todos os perfis de ${roleLabel[publico].toLowerCase()}`;
+    const nome = publico === "todos" ? "todos os usuários" : `todos os perfis de ${roleLabel[publico]?.toLowerCase() ?? publico}`;
     if (!window.confirm(`Enviar este aviso para ${nome}?`)) return;
     setBusy(true);
     const { data, error } = await supabase.rpc("admin_broadcast", { p_audience: publico, p_title: titulo, p_body: texto });

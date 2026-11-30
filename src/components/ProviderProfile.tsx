@@ -224,6 +224,7 @@ export function PhotoManager({ userId, onDone }: PhotoUploadProps) {
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      if (!file) { falhas++; continue; }
       if (!file.type.startsWith("image/")) { toast.error(`${file.name}: apenas imagens.`); falhas++; continue; }
       if (file.size > 5 * 1024 * 1024) { toast.error(`${file.name}: maximo 5MB por foto.`); falhas++; continue; }
 

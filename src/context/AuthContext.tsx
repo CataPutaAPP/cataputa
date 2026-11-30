@@ -201,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: null, role: profile.role };
     }
 
-    return { error: null, role: undefined };
+    return { error: null };
   }, [fetchProfile]);
 
   const signOut = useCallback(() => {
