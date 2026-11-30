@@ -14,6 +14,7 @@ import { ChatNotifier } from "@/components/ChatNotifier";
 import { PreferencesButton } from "@/components/PreferencesButton";
 import { useDiscreet, usePrivacyBlur } from "@/lib/discreet";
 import { useMyPlan } from "@/lib/plans";
+import { useFlags } from "@/lib/flags";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
@@ -35,6 +36,7 @@ export function DashboardShell({
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const { plan } = useMyPlan(!!user);
+  const flags = useFlags();
   const discretoLiberado = Number(plan?.features?.["discreet_mode"] ?? 0) === 1;
   const { ligado: discreto } = useDiscreet(discretoLiberado);
   const telaOculta = usePrivacyBlur(discreto);
@@ -69,7 +71,8 @@ export function DashboardShell({
               <ShieldCheck className="size-5 text-primary" />
             </Link>
           )}
-          {user && <PlansButton audience={role} />}
+          {/* cliente não paga nada: sem botão de planos para ele */}
+          {user && role !== "cliente" && <PlansButton audience={role} />}
           <LanguageSwitcher />
           <ThemeToggle />
           <PreferencesButton />
@@ -90,7 +93,7 @@ export function DashboardShell({
           )}
         </div>
       </header>
-      {user && <ChatNotifier userId={user.id} />}
+      {user && flags.requests && <ChatNotifier userId={user.id} />}
       {telaOculta && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-background"
              style={{ backdropFilter: "blur(24px)" }}>
